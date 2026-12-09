@@ -34,6 +34,9 @@ export interface Site {
   stripe_webhook_secret?: string | null;
   polar_webhook_secret?: string | null;
   polar_product_ids?: string | null;
+  razorpay_webhook_secret?: string | null;
+  razorpay_filter_ids?: string | null;
+  share_token?: string | null;
   created_at: number;
   visitors24h?: number;
   online?: number;
@@ -43,6 +46,9 @@ export interface SiteSpark {
   id: string;
   visitors: number;
   revenue: number;
+  /** The same totals over the equal span just before (the change against it is shown on the websites page). */
+  prevVisitors: number;
+  prevRevenue: number;
   online: number;
   series: { visitors: number; revenue: number }[];
 }
@@ -142,7 +148,14 @@ export interface Me {
     plan_status: string;
     plan_until: number | null;
     plan: string | null;
+    /** Set on the account page, shown exactly as typed. null when unset. */
+    displayName: string | null;
   } | null;
+}
+
+/** How the dashboard addresses the owner: the chosen name as typed, else the first word of the Google name. */
+export function greetName(user: Me['user']): string {
+  return user?.displayName?.trim() || user?.name?.trim().split(/\s+/)[0] || '';
 }
 
 export interface PlanInfo {

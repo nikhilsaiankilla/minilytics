@@ -1,4 +1,5 @@
 import maplibregl from 'maplibre-gl';
+import { Glyph } from './Glyph';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { displayName, persona } from '../../shared/names';
@@ -102,7 +103,7 @@ function markerElement(v: LiveVisitor, onClick: () => void): HTMLElement {
 }
 
 export default function LiveView({ onClose }: { onClose: () => void }) {
-  const { site, money, openVisitor } = useDash();
+  const { site, base, money, openVisitor } = useDash();
   const rootRef = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -124,7 +125,7 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
   // ---- data polling
   const load = useCallback(async () => {
     try {
-      const d = await api<Realtime>(`/api/sites/${site.id}/realtime`);
+      const d = await api<Realtime>(`${base}/realtime`);
       const vids = new Set(d.visitors.map((v) => v.visitor_id));
       const pays = new Set(d.feed.filter((f) => f.type === 'payment').map((f) => f.id));
       if (knownVisitors.current && soundRef.current) {
@@ -138,7 +139,7 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [site.id]);
+  }, [base]);
 
   useEffect(() => {
     load();
@@ -280,7 +281,7 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
   const dark = style === 'dark';
   const panel = dark ? 'bg-stone-900/85 text-stone-100 border-white/10' : 'bg-white/90 text-ink border-stone-200';
   const muted = dark ? 'text-stone-400' : 'text-stone-500';
-  const btn = `rounded-lg p-1.5 transition ${dark ? 'hover:bg-white/10' : 'hover:bg-stone-100'}`;
+  const btn = `flex h-8 w-8 items-center justify-center rounded-lg transition ${dark ? 'hover:bg-white/10' : 'hover:bg-stone-100'}`;
 
   return (
     <div ref={rootRef} className="keep-light fixed inset-0 z-50 bg-[#070b1a]">
@@ -305,23 +306,23 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
                 setSound((s) => !s);
               }}
             >
-              {sound ? '🔔' : '🔕'}
+              <Glyph name={sound ? 'bell' : 'bellOff'} />
             </button>
             <button className={`${btn} text-xs font-semibold`} title="3D globe / 2D map" onClick={() => setProjection((p) => (p === 'globe' ? 'mercator' : 'globe'))}>
               {projection === 'globe' ? '2D' : '3D'}
             </button>
             <button className={btn} title="Light / dark map" onClick={() => setStyle((s) => (s === 'light' ? 'dark' : 'light'))}>
-              {dark ? '☀️' : '🌙'}
+              <Glyph name={dark ? 'sun' : 'moon'} />
             </button>
             <button
               className={btn}
               title="Fullscreen"
               onClick={() => (document.fullscreenElement ? document.exitFullscreen() : rootRef.current?.requestFullscreen())}
             >
-              ⛶
+              <Glyph name="maximize" />
             </button>
-            <button className={btn} title="Close (Esc)" onClick={onClose}>
-              ✕
+            <button className={btn} title="Close (Esc)" aria-label="Close" onClick={onClose}>
+              <Glyph name="x" />
             </button>
           </div>
         </div>
@@ -337,7 +338,7 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
           </div>
         )}
         {summary.unplaced > 0 && (
-          <p className={`mt-2 text-[11px] ${muted}`}>
+          <p className={`mt-2 text-[0.6875rem] ${muted}`}>
             {summary.unplaced} visitor{summary.unplaced > 1 ? 's' : ''} without a location (arrived before the globe was added) not shown on the map.
           </p>
         )}
@@ -354,11 +355,11 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
             <button
               key={f.id}
               onClick={() => focus(f)}
-              className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] leading-snug ${
+              className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] leading-snug ${
                 dark ? 'hover:bg-white/10' : 'hover:bg-stone-100'
               } ${f.visitor_id && f.visitor_id === highlight ? (dark ? 'bg-white/10' : 'bg-stone-100') : ''}`}
             >
-              <span className="mt-0.5 shrink-0">{f.type === 'payment' ? '💳' : f.type === 'refund' ? '↩️' : f.type === 'goal' ? '🎯' : '👁'}</span>
+              <Glyph name={f.type === 'payment' ? 'card' : f.type === 'refund' ? 'undo' : f.type === 'goal' ? 'target' : 'eye'} size={14} className={`mt-[3px] ${f.type === 'payment' ? 'text-revenue' : 'opacity-60'}`} />
               <span className="min-w-0">
                 <span className="font-semibold">{who}</span>
                 {f.country && (
@@ -383,7 +384,7 @@ export default function LiveView({ onClose }: { onClose: () => void }) {
                   </>
                 )}
                 {f.type === 'refund' && <>was refunded {money(Math.abs(f.amount ?? 0))}</>}
-                <span className={`block text-[11px] ${muted}`}>{fmtAgo(Date.now() - f.ts)} ago</span>
+                <span className={`block text-[0.6875rem] ${muted}`}>{fmtAgo(Date.now() - f.ts)} ago</span>
               </span>
             </button>
           );

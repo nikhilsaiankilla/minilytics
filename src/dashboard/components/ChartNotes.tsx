@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Glyph, type GlyphName } from './Glyph';
 import { iconForUrl, NOTE_ICONS } from '../../shared/noteIcons';
 import { api, type ChartNote } from '../lib/api';
 import { useDash } from '../lib/context';
@@ -6,12 +7,16 @@ import { dayInTz, fmtDateTime } from '../lib/format';
 import { Favicon } from './Icons';
 import { Modal } from './Modal';
 
+// Line icons for the notes that have no favicon (the shared list keeps emoji for the AI connector).
+const NOTE_GLYPHS: Record<string, GlyphName> = { note: 'pencil', launch: 'rocket', release: 'box', email: 'mail' };
+
 export function NoteIcon({ icon, size = 16 }: { icon: string | null; size?: number }) {
-  const i = (icon && Object.hasOwn(NOTE_ICONS, icon) ? NOTE_ICONS[icon] : null) ?? NOTE_ICONS.note;
+  const key = icon && Object.hasOwn(NOTE_ICONS, icon) ? icon : 'note';
+  const i = NOTE_ICONS[key];
   if (i.domain) return <Favicon domain={i.domain} size={size} />;
   return (
-    <span className="inline-flex shrink-0 items-center justify-center leading-none" style={{ width: size, height: size, fontSize: size * 0.85 }}>
-      {i.emoji}
+    <span className="inline-flex shrink-0 items-center justify-center text-zinc-600" style={{ width: size, height: size }}>
+      <Glyph name={NOTE_GLYPHS[key] ?? 'pencil'} size={Math.round(size * 0.9)} />
     </span>
   );
 }
@@ -32,7 +37,7 @@ export function NotesModal({
   withTime: boolean;
   onChanged: () => void;
 }) {
-  const { site } = useDash();
+  const { site, shared } = useDash();
   const [date, setDate] = useState(defaultDate ?? dayInTz(Date.now(), site.timezone));
   const [time, setTime] = useState('');
   const [text, setText] = useState('');
@@ -76,7 +81,7 @@ export function NotesModal({
   return (
     <Modal open={open} onClose={onClose} title={notes.length ? 'Notes' : 'Add a note'} width="max-w-md">
       {notes.length > 0 && (
-        <ul className="mb-5 space-y-2">
+        <ul className={`space-y-2 ${shared ? '' : 'mb-5'}`}>
           {notes.map((n) => (
             <li key={n.id} className="flex items-start gap-3 rounded-lg border border-zinc-100 p-3">
               <NoteIcon icon={n.icon} size={18} />
@@ -91,14 +96,16 @@ export function NotesModal({
                   )}
                 </div>
               </div>
-              <button className="text-xs text-zinc-400 hover:text-red-500" onClick={() => remove(n.id)} aria-label="Delete note">
-                Delete
-              </button>
+              {!shared && (
+                <button className="text-xs text-zinc-400 hover:text-red-500" onClick={() => remove(n.id)} aria-label="Delete note">
+                  Delete
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="space-y-3">
+      {!shared && <form onSubmit={add} className="space-y-3">
         <div className="flex gap-2">
           <label className="flex-1 text-xs font-medium text-zinc-600">
             Date
@@ -156,7 +163,7 @@ export function NotesModal({
             {busy ? 'Saving…' : 'Add note'}
           </button>
         </div>
-      </form>
+      </form>}
     </Modal>
   );
 }
